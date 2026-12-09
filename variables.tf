@@ -9,6 +9,11 @@ Optional:
     - ip_rule (block):
         - ip_mask (required)
         - name (required)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -19,6 +24,37 @@ EOT
       ip_mask = string
       name    = string
     })))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
+  validation {
+    condition = alltrue([
+      for k, v in var.iotcentral_application_network_rule_sets : (
+        v.default_action == null || (contains(["Allow", "Deny"], v.default_action))
+      )
+    ])
+    error_message = "must be one of: Allow, Deny"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.iotcentral_application_network_rule_sets : (
+        v.ip_rule == null || alltrue([for item in v.ip_rule : (can(regex("^[0-9a-zA-Z-:.+%_#*?!(),=@;']{1,128}$", item.name)))])
+      )
+    ])
+    error_message = "[from iothubValidate.IoTHubIpRuleName: must match ^[0-9a-zA-Z-:.+%_#*?!(),=@;']{1,128}$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.iotcentral_application_network_rule_sets : (
+        v.ip_rule == null || alltrue([for item in v.ip_rule : (can(regex("^([0-9]{1,3}\\.){3}[0-9]{1,3}(/([0-9]|[1-2][0-9]|3[0-2]))?$", item.ip_mask)))])
+      )
+    ])
+    error_message = "must start with IPV4 address and/or slash, number of bits (0-32) as prefix. Example: 127.0.0.1/8"
+  }
+  # Note: 2 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
