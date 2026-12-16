@@ -34,10 +34,18 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.iotcentral_application_network_rule_sets : (
+        can(regex("^(/[^/]+/[^/]+)+$", v.iotcentral_application_id))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.iotcentral_application_network_rule_sets : (
         v.default_action == null || (contains(["Allow", "Deny"], v.default_action))
       )
     ])
-    error_message = "must be one of: Allow, Deny"
+    error_message = "must be one of: \"Allow\", \"Deny\""
   }
   validation {
     condition = alltrue([
@@ -55,6 +63,5 @@ EOT
     ])
     error_message = "must start with IPV4 address and/or slash, number of bits (0-32) as prefix. Example: 127.0.0.1/8"
   }
-  # Note: 2 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
